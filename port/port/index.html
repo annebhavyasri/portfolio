@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ANNE BHAVYASRI · SHOCK & SPARK</title>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Fira Code', monospace;
+        }
+
+        body {
+            background: #030511;
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: #b0f0ff;
+            position: relative;
+        }
+
+        /* ===== PERMANENT TECH NOISE / GRID ===== */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: 
+                repeating-linear-gradient(0deg, transparent 0px, transparent 3px, rgba(0, 255, 255, 0.03) 3px, rgba(255, 0, 255, 0.03) 6px),
+                repeating-linear-gradient(90deg, transparent 0px, transparent 3px, rgba(255, 0, 255, 0.03) 3px, rgba(0, 255, 255, 0.03) 6px);
+            pointer-events: none;
+            z-index: 0;
+            animation: gridDrift 20s linear infinite;
+        }
+
+        @keyframes gridDrift {
+            0% { transform: translate(0,0) rotate(0deg); }
+            100% { transform: translate(-30px, -30px) rotate(0.5deg); }
+        }
+
+        /* floating energetic particles (spark background) */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 40% 50%, rgba(255, 0, 255, 0.08) 0%, transparent 30%),
+                        radial-gradient(circle at 70% 20%, rgba(0, 255, 255, 0.1) 0%, transparent 40%),
+                        radial-gradient(circle at 20% 80%, cyan 0%, transparent 30%);
+            filter: blur(40px);
+            pointer-events: none;
+            z-index: 1;
+            animation: sparkPulse 4s ease infinite alternate;
+        }
+
+        @keyframes sparkPulse {
+            0% { opacity: 0.3; filter: blur(30px); }
+            100% { opacity: 0.9; filter: blur(50px); }
+        }
+
+        /* main scrolly container */
+        .scroll-container {
+            height: 100vh;
+            overflow-y: scroll;
+            overflow-x: hidden;
+            perspective: 1200px;
+            perspective-origin: center top;
+            scroll-behavior: smooth; /* for smooth snap, but we want shock on scroll */
+            position: relative;
+            z-index: 10;
+            scrollbar-width: thin;
+            scrollbar-color: magenta #030511;
+        }
+
+        .scroll-container::-webkit-scrollbar {
+            width: 10px;
+        }
+        .scroll-container::-webkit-scrollbar-track {
+            background: #030511;
+            border-left: 1px solid cyan;
+        }
+        .scroll-container::-webkit-scrollbar-thumb {
+            background: linear-gradient(45deg, magenta, cyan);
+            border-radius: 0px;
+            box-shadow: 0 0 20px cyan;
+        }
+
+        /* each page takes full viewport with 3d separation */
+        .page {
+            min-height: 100vh;
+            width: 100%;
+            padding: 2.5rem 3rem;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            border-bottom: 3px dashed rgba(255, 0, 255, 0.5);
+            backdrop-filter: blur(10px);
+            background: rgba(2, 6, 20, 0.6);
+            box-shadow: 0 -20px 40px rgba(0, 255, 255, 0.2), inset 0 0 50px rgba(255, 0, 255, 0.1);
+            transform-style: preserve-3d;
+            transition: transform 0.1s linear; /* will be manipulated by js shock */
+        }
+
+        /* unique page personalities */
+        .page-1 {
+            border-left: 10px solid cyan;
+            background: radial-gradient(ellipse at 20% 30%, #0a0f2a, #010314);
+        }
+        .page-2 {
+            border-left: 10px solid magenta;
+            background: radial-gradient(ellipse at 80% 70%, #1a0525, #010314);
+        }
+        .page-3 {
+            border-left: 10px solid lime;
+            background: radial-gradient(ellipse at 40% 80%, #002020, #010314);
+        }
+
+        /* shock spark overlay (injected via js) */
+        .spark-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+            background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), rgba(255, 255, 255, 0.9) 0%, rgba(255, 0, 255, 0.7) 20%, rgba(0, 255, 255, 0.5) 40%, transparent 70%);
+            mix-blend-mode: overlay;
+            opacity: 0;
+            transition: opacity 0.08s;
+        }
+
+        /* click shock ripple (css class for quick effect) */
+        .click-spark {
+            animation: shockRipple 0.3s ease-out forwards;
+        }
+
+        @keyframes shockRipple {
+            0% { box-shadow: 0 0 0px 0px rgba(255, 255, 255, 0.8), 0 0 0px 20px rgba(255, 0, 255, 0.5); }
+            50% { box-shadow: 0 0 0px 20px rgba(255, 255, 255, 0.5), 0 0 0px 50px rgba(0, 255, 255, 0.3); }
+            100% { box-shadow: 0 0 0px 30px transparent, 0 0 0px 80px transparent; }
+        }
+
+        /* headers with glitch */
+        h1 {
+            font-size: 3.8rem;
+            font-weight: 600;
+            background: linear-gradient(45deg, cyan, magenta, cyan, lime);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            filter: drop-shadow(0 0 15px magenta);
+            animation: glitchTitle 4s infinite;
+        }
+        @keyframes glitchTitle {
+            0% { transform: skew(0deg, 0deg); text-shadow: 2px 0 cyan, -2px 0 magenta; }
+            20% { transform: skew(2deg, 1deg); text-shadow: -3px 0 magenta, 3px 0 cyan; }
+            40% { transform: skew(-2deg, -1deg); }
+            60% { transform: skew(0); }
+        }
+
+        .page-sub {
+            font-size: 1.5rem;
+            border-bottom: 2px solid;
+            margin-bottom: 2rem;
+            width: fit-content;
+            padding-right: 2rem;
+        }
+        .page-1 .page-sub { border-bottom-color: cyan; text-shadow: 0 0 5px cyan; }
+        .page-2 .page-sub { border-bottom-color: magenta; text-shadow: 0 0 5px magenta; }
+        .page-3 .page-sub { border-bottom-color: lime; text-shadow: 0 0 5px lime; }
+
+        /* profile top bar */
+        .contact-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            margin-bottom: 1.5rem;
+            background: #04081eb0;
+            padding: 1rem 2rem;
+            border-radius: 100px;
+            border: 1px solid cyan;
+            box-shadow: 0 0 30px magenta;
+        }
+        .contact-row i {
+            margin-right: 0.4rem;
+            color: magenta;
+            transition: 0.1s;
+        }
+        .contact-row span:hover i {
+            color: cyan;
+            filter: drop-shadow(0 0 10px cyan);
+        }
+
+        /* skill chips shock on click */
+        .skill-cluster {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            margin: 1.8rem 0;
+        }
+        .skill-chip {
+            background: rgba(0, 255, 255, 0.1);
+            border: 1.5px solid cyan;
+            border-radius: 30px;
+            padding: 0.5rem 1.8rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            backdrop-filter: blur(5px);
+            cursor: pointer;
+            transition: 0.1s;
+            box-shadow: 0 0 10px transparent;
+        }
+        .skill-chip:hover {
+            background: magenta;
+            color: black;
+            border-color: white;
+            box-shadow: 0 0 30px cyan;
+            transform: scale(1.03);
+        }
+
+        /* project cards */
+        .project-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.8rem;
+            margin: 1.5rem 0;
+        }
+        .project-card {
+            background: #0b102070;
+            border: 1px solid magenta;
+            border-radius: 30px;
+            padding: 1.5rem;
+            backdrop-filter: blur(5px);
+            cursor: pointer;
+            transition: 0.15s;
+            box-shadow: 0 10px 20px -10px #000;
+        }
+        .project-card:hover {
+            border-color: cyan;
+            box-shadow: 0 0 40px cyan, inset 0 0 30px magenta;
+            transform: translateY(-8px) rotate(1deg);
+        }
+
+        /* certification items (click spark) */
+        .certs-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.8rem 1.5rem;
+        }
+        .cert-item {
+            border-left: 4px solid magenta;
+            padding-left: 1rem;
+            margin: 0.5rem 0;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        .cert-item:hover {
+            border-left-color: cyan;
+            background: rgba(255,0,255,0.1);
+            transform: translateX(5px);
+        }
+
+        /* language / strength clickable */
+        .lang-badge {
+            display: inline-block;
+            border: 2px solid cyan;
+            border-radius: 10px 0 10px 0;
+            padding: 0.4rem 2rem;
+            margin-right: 1rem;
+            font-size: 1.4rem;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        .lang-badge:active, .skill-chip:active, .project-card:active, .cert-item:active {
+            filter: brightness(2);
+            transform: scale(0.98);
+        }
+
+        /* scroll progress indicator (shock spark) */
+        .spark-line {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 4px;
+            background: linear-gradient(90deg, cyan, magenta, lime, cyan);
+            z-index: 11000;
+            transform-origin: left;
+            scale: 0 1;
+            transition: scale 0.2s;
+            box-shadow: 0 0 30px white;
+            pointer-events: none;
+        }
+
+        /* unique page badges */
+        .page-badge {
+            position: absolute;
+            bottom: 40px; right: 40px;
+            font-size: 8rem;
+            font-weight: 800;
+            opacity: 0.15;
+            color: transparent;
+            -webkit-text-stroke: 2px currentColor;
+            pointer-events: none;
+        }
+        .page-1 .page-badge { color: cyan; }
+        .page-2 .page-badge { color: magenta; }
+        .page-3 .page-badge { color: lime; }
+    </style>
+</head>
+<body>
+
+    <!-- fixed spark overlay (js controlled) -->
+    <div class="spark-overlay" id="sparkOverlay"></div>
+    <!-- scroll spark line -->
+    <div class="spark-line" id="sparkLine"></div>
+
+    <!-- main scroll container (3 pages) -->
+    <div class="scroll-container" id="scrollContainer">
+        <!-- PAGE 1 : PROFILE / EDUCATION / SKILLS (cyan dominant) -->
+        <section class="page page-1" id="page1">
+            <span class="page-badge">[P1]</span>
+            <div class="contact-row">
+                <span><i class="fas fa-envelope"></i> anne2005.ktv@gmail.com</span>
+                <span><i class="fas fa-phone"></i> 9849166588</span>
+                <span><i class="fas fa-map-marker-alt"></i> Kothavalasa, Vizianagaram</span>
+                <span onclick="window.open('https://linkedin.com/in/anne-bhavyasri-27542780a')"><i class="fab fa-linkedin"></i> linkedin</span>
+                <span onclick="window.open('https://github.com/annebhavyasri')"><i class="fab fa-github"></i> github</span>
+            </div>
+
+            <h1>Polamarashetti Anne bhavyasri</h1>
+            <div class="page-sub">◈ profile core ◈</div>
+            <div style="max-width:800px; background: #00000050; padding:1.5rem; border-radius: 40px; border:1px solid cyan;">
+                BCA final-year · Python, C, Java, HTML. software dev, web projects, hackathons, internships. Strong problem-solving, teamwork, communication. Seeking Cognizant opportunity.
+            </div>
+
+            <!-- education with bars -->
+            <div style="margin: 2rem 0 1rem;">
+                <div><span style="color:cyan;">10th CBSE 65.2%</span> <progress value="65.2" max="100" style="width:200px; height:12px; accent-color: magenta;"></progress></div>
+                <div><span style="color:magenta;">Intermediate 9.28 CGPA</span> <progress value="92.8" max="100" style="width:200px; accent-color: cyan;"></progress></div>
+                <div><span style="color:lime;">BCA 8.45 CGPA</span> <progress value="84.5" max="100" style="width:200px; accent-color: magenta;"></progress></div>
+            </div>
+
+            <div class="skill-cluster">
+                <span class="skill-chip" data-skill="Python">Python</span>
+                <span class="skill-chip" data-skill="C">C</span>
+                <span class="skill-chip" data-skill="Java">Java</span>
+                <span class="skill-chip" data-skill="SQL">SQL</span>
+                <span class="skill-chip" data-skill="HTML">HTML</span>
+                <span class="skill-chip" data-skill="CSS">CSS</span>
+                <span class="skill-chip" data-skill="Excel">Excel</span>
+                <span class="skill-chip" data-skill="MERN">MERN</span>
+            </div>
+
+            <div style="display:flex; gap:2rem; flex-wrap:wrap;">
+                <div class="lang-badge" onclick="sparkClick(event)">తెలుగు</div>
+                <div class="lang-badge" onclick="sparkClick(event)">English</div>
+                <div class="lang-badge" onclick="sparkClick(event)">हिन्दी</div>
+            </div>
+            <div style="margin-top:2rem;"><i class="fas fa-bolt" style="color:magenta;"></i> click any chip — shock spark !</div>
+        </section>
+
+        <!-- PAGE 2 : EXPERIENCE / PROJECTS / HACKATHONS (magenta vibe) -->
+        <section class="page page-2" id="page2">
+            <span class="page-badge">[P2]</span>
+            <div class="page-sub">◈ work & liquid builds ◈</div>
+            <div style="display:grid; grid-template-columns:1fr 2fr; gap:2rem;">
+                <div style="border-right:2px solid magenta; padding-right:1.5rem;">
+                    <h2 style="color:magenta;">INTERN</h2>
+                    <div class="cert-item" style="border-left-color:cyan;">MERN Full Stack – ADHOC Network <br> <small>May 2025 – July 2025</small></div>
+                    <p style="margin-top:1rem;">Backend, troubleshooting, documentation, quality guidelines, team coordination.</p>
+                </div>
+                <div>
+                    <h2 style="color:cyan;">PROJECTS</h2>
+                    <div class="project-grid">
+                        <div class="project-card" onclick="sparkClick(event)"><strong>AI Artisans</strong><br>HTML/CSS business site, team delivery, req to features.</div>
+                        <div class="project-card" onclick="sparkClick(event)"><strong>Phishing URL Detection</strong><br>Python+ML, URL feature analysis, confidence scoring.</div>
+                    </div>
+                </div>
+            </div>
+
+            <h2 style="margin-top:2rem; color:lime;">⚡ HACKATHONS (click)</h2>
+            <div style="display:flex; gap:2rem; flex-wrap:wrap;">
+                <div class="cert-item" style="border-left-color:lime;" onclick="sparkClick(event)">GEN-AI Hackathon – Vignan’s & GDG (Sept 2025)</div>
+                <div class="cert-item" style="border-left-color:cyan;" onclick="sparkClick(event)">Adhoc Aditya Tech Fusion (Mar 2025)</div>
+            </div>
+
+            <!-- additional experience -->
+            <div style="margin-top:3rem; background: #00000040; border-radius: 40px; padding:1.5rem; border:1px solid magenta;">
+                <i class="fas fa-terminal"></i> >_  system log: 2 years of active coding · internship completed
+            </div>
+        </section>
+
+        <!-- PAGE 3 : CERTIFICATIONS / PROFILES / DOWNLOAD (lime accent) -->
+        <section class="page page-3" id="page3">
+            <span class="page-badge">[P3]</span>
+            <div class="page-sub">◈ credentials & links ◈</div>
+
+            <div style="display:flex; gap:4rem; margin-bottom:2rem;">
+                <div><i class="fab fa-linkedin fa-2x" style="color:cyan;" onclick="window.open('https://linkedin.com/in/anne-bhavyasri-27542780a')"></i>  linkedin click</div>
+                <div><i class="fab fa-github fa-2x" style="color:magenta;" onclick="window.open('https://github.com/annebhavyasri')"></i>  github click</div>
+            </div>
+
+            <h3 style="color:lime;">certifications (spark on click)</h3>
+            <div class="certs-grid">
+                <div class="cert-item" onclick="sparkClick(event)">Python essentials 1&2 - Cisco</div>
+                <div class="cert-item" onclick="sparkClick(event)">Intro to cloud - Infosys</div>
+                <div class="cert-item" onclick="sparkClick(event)">HTML5 App Dev - Certiport</div>
+                <div class="cert-item" onclick="sparkClick(event)">Softskill - Mepro Pearson</div>
+                <div class="cert-item" onclick="sparkClick(event)">Excel - Intellipaat</div>
+                <div class="cert-item" onclick="sparkClick(event)">AI for Beginners - HP Life</div>
+                <div class="cert-item" onclick="sparkClick(event)">C Programming - Cisco</div>
+            </div>
+
+            <div style="margin-top:3rem; display:flex; gap:1.5rem;">
+                <button class="skill-chip" style="border-color:lime;" onclick="sparkClick(event);alert('resume download simulation')"><i class="fas fa-download"></i> download pdf</button>
+                <button class="skill-chip" style="border-color:cyan;" onclick="sparkClick(event)"><i class="fas fa-crown"></i> contact me</button>
+            </div>
+
+            <!-- strengths & languages final -->
+            <div style="margin-top:2rem;">
+                <span class="lang-badge" onclick="sparkClick(event)">team player</span>
+                <span class="lang-badge" onclick="sparkClick(event)">quick learner</span>
+                <span class="lang-badge" onclick="sparkClick(event)">positive attitude</span>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        (function() {
+            // elements
+            const sparkOverlay = document.getElementById('sparkOverlay');
+            const scrollContainer = document.getElementById('scrollContainer');
+            const sparkLine = document.getElementById('sparkLine');
+            let shockTimer;
+
+            // ---- SCROLL SPARK (shock & unique spark per page) ----
+            function updateScrollSpark() {
+                if (!scrollContainer) return;
+
+                const scrollTop = scrollContainer.scrollTop;
+                const scrollHeight = scrollContainer.scrollHeight - scrollContainer.clientHeight;
+                const progress = scrollTop / scrollHeight;
+                // update spark line width
+                sparkLine.style.transform = `scaleX(${progress})`;
+
+                // trigger shock effect based on scroll delta (intensity)
+                if (window.__lastScrollTop !== undefined) {
+                    const delta = Math.abs(scrollTop - window.__lastScrollTop);
+                    if (delta > 15) {  // scroll shock
+                        showShockSpark( (scrollTop / scrollHeight) * 100, 30 + delta * 2);
+                    }
+                }
+                window.__lastScrollTop = scrollTop;
+
+                // page-specific aura (change overlay hint)
+                let pageIndex = 0;
+                const pages = document.querySelectorAll('.page');
+                for (let i = 0; i < pages.length; i++) {
+                    const rect = pages[i].getBoundingClientRect();
+                    if (rect.top <= window.innerHeight/2 && rect.bottom >= window.innerHeight/2) {
+                        pageIndex = i+1; // 1,2,3
+                        break;
+                    }
+                }
+                // change spark line colors based on page
+                if (pageIndex === 1) sparkLine.style.background = "linear-gradient(90deg, cyan, magenta)";
+                else if (pageIndex === 2) sparkLine.style.background = "linear-gradient(90deg, magenta, lime)";
+                else if (pageIndex === 3) sparkLine.style.background = "linear-gradient(90deg, lime, cyan)";
+            }
+
+            scrollContainer.addEventListener('scroll', updateScrollSpark);
+
+            // ---- CLICK / SHOCK SPARK FUNCTION (global) ----
+            window.showShockSpark = function(xPercent, yPercent, intensity = 1) {
+                // set overlay position
+                if (xPercent !== undefined && yPercent !== undefined) {
+                    sparkOverlay.style.setProperty('--x', xPercent + '%');
+                    sparkOverlay.style.setProperty('--y', yPercent + '%');
+                } else {
+                    // random if not provided (fallback)
+                    sparkOverlay.style.setProperty('--x', '50%');
+                    sparkOverlay.style.setProperty('--y', '50%');
+                }
+                sparkOverlay.style.opacity = '0.9';
+                // add shock class to body for ripple
+                document.body.classList.add('click-spark');
+                setTimeout(() => {
+                    document.body.classList.remove('click-spark');
+                }, 200);
+
+                if (shockTimer) clearTimeout(shockTimer);
+                shockTimer = setTimeout(() => {
+                    sparkOverlay.style.opacity = '0';
+                }, 120);
+            };
+
+            // click spark handler (to be used by elements)
+            window.sparkClick = function(event) {
+                const rect = event.currentTarget.getBoundingClientRect();
+                const centerX = (rect.left + rect.width/2) / window.innerWidth * 100;
+                const centerY = (rect.top + rect.height/2) / window.innerHeight * 100;
+                showShockSpark(centerX, centerY, 2);
+
+                // also tiny animation on element
+                event.currentTarget.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    if (event.currentTarget) event.currentTarget.style.transform = '';
+                }, 120);
+
+                // optional data alert for some items (already some inline)
+                // but we don't want to override every inline onclick
+            };
+
+            // attach spark to ALL skill-chip, lang-badge, project-card, cert-item if not already attached via onclick
+            // but some already have onclick="sparkClick(event)" in attributes. we'll also add fallback.
+            document.querySelectorAll('.skill-chip, .lang-badge, .project-card, .cert-item, button.skill-chip').forEach(el => {
+                // if no onclick attribute, attach
+                if (!el.hasAttribute('onclick')) {
+                    el.addEventListener('click', (e) => {
+                        sparkClick(e);
+                        // extra feedback for some chips
+                        const skill = el.getAttribute('data-skill');
+                        if (skill) console.log(skill);
+                    });
+                }
+            });
+
+            // also spark on any click (extra spark) but avoid double
+            document.addEventListener('click', function(e) {
+                // if target is not interactive or we already triggered, we still want occasional background spark
+                if (e.target.closest('a, button, .skill-chip, .lang-badge, .project-card, .cert-item, .contact-row span')) {
+                    // handled by sparkClick, but double call? we prevent if already in sparkClick, but safe check.
+                } else {
+                    // background spark (mild)
+                    const x = (e.clientX / window.innerWidth) * 100;
+                    const y = (e.clientY / window.innerHeight) * 100;
+                    showShockSpark(x, y, 0.5);
+                }
+            });
+
+            // initial call
+            updateScrollSpark();
+
+            // additionally: random shock spark animation (like glitch impulse)
+            setInterval(() => {
+                if (Math.random() < 0.3) { // 30% chance every 4 seconds
+                    showShockSpark(20 + Math.random() * 60, 20 + Math.random() * 60, 0.6);
+                }
+            }, 4000);
+
+            // page unique: scroll also records page-specific spark color (already done)
+        })();
+    </script>
+
+    <!-- ensure spark overlay hidden at start -->
+    <style>
+        .spark-overlay { opacity: 0; }
+        .click-spark { transition: 0.08s; }
+        .lang-badge, .skill-chip, .project-card, .cert-item { user-select: none; }
+    </style>
+</body>
+</html>
